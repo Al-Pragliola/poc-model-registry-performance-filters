@@ -1,0 +1,38 @@
+# Exclude node_modules - we only need the built dist/ folder
+node_modules/
+
+# Exclude source files - we only need the built dist/ folder
+src/
+
+# Exclude development and config files
+.git/
+.gitignore
+.env*
+*.log
+*.md
+README.md
+DEPLOYMENT.md
+
+# Exclude build tools and configs (not needed in final image)
+package.json
+package-lock.json
+pnpm-lock.yaml
+biome.json
+rsbuild.config.mjs
+
+# Exclude deployment scripts and k8s files
+deploy-*.sh
+cleanup-*.sh
+k8s-*.yaml
+openshift-*.yaml
+
+# Exclude temporary files
+.tmp/
+.cache/
+.DS_Store
+Thumbs.db
+
+# Keep only what we need:
+# - Dockerfile
+# - nginx.conf  
+# - dist/
