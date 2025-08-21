@@ -414,6 +414,7 @@ const Sidebar = ({ selectedSource, onSourceSelect, onFiltersChange }) => {
   useEffect(() => {
     if (onFiltersChange) {
       const activeFilters = buildActiveFilters();
+      console.log('Active filters from Sidebar:', activeFilters);
       onFiltersChange(activeFilters);
     }
   }, [compositeSelections, selectedFilters]);
@@ -737,7 +738,7 @@ const Sidebar = ({ selectedSource, onSourceSelect, onFiltersChange }) => {
                                     value={
                                       compositeSelections[filterName]?.metric ||
                                       filter.composite.defaultMetric ||
-                                        filter.composite.metrics?.[0]?.key ||
+                                      filter.composite.metrics?.[0]?.key ||
                                       ''
                                     }
                                     onChange={(e) => {
@@ -769,8 +770,7 @@ const Sidebar = ({ selectedSource, onSourceSelect, onFiltersChange }) => {
                                       compositeSelections[filterName]
                                         ?.percentile ||
                                       filter.composite.defaultPercentile ||
-                                        filter.composite.percentiles?.[0]
-                                          ?.key ||
+                                      filter.composite.percentiles?.[0]?.key ||
                                       ''
                                     }
                                     onChange={(e) => {

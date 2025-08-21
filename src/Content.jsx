@@ -33,22 +33,51 @@ const Content = ({ selectedSource, onSourceSelect, activeFilters }) => {
     const acc = activeFilters.accuracy;
     if (acc && typeof acc === 'object') {
       // Try min first, then max, then value as fallback
-      const minAccuracy = acc.min !== undefined ? acc.min : (acc.max !== undefined ? acc.max : acc.value);
+      const minAccuracy =
+        acc.min !== undefined
+          ? acc.min
+          : acc.max !== undefined
+            ? acc.max
+            : acc.value;
       if (minAccuracy !== undefined) {
         params.append('minAccuracy', String(minAccuracy));
       }
     }
 
-    // hardware string array -> multiple hardware query params
+    // hardware string array -> comma-separated string
     const hw = activeFilters.hardware;
     if (Array.isArray(hw) && hw.length > 0) {
-      hw.forEach((h) => params.append('hardware', h));
+      params.append('hardware', hw.join(','));
     }
 
-    // compressionType string array -> multiple compressionType query params
+    // compressionType string array -> comma-separated string
     const ct = activeFilters.compressionType;
     if (Array.isArray(ct) && ct.length > 0) {
-      ct.forEach((c) => params.append('compressionType', c));
+      params.append('compressionType', ct.join(','));
+    }
+
+    // task string array -> comma-separated string
+    const tasks = activeFilters.task;
+    if (Array.isArray(tasks) && tasks.length > 0) {
+      params.append('task', tasks.join(','));
+    }
+
+    // provider string array -> comma-separated string
+    const providers = activeFilters.provider;
+    if (Array.isArray(providers) && providers.length > 0) {
+      params.append('provider', providers.join(','));
+    }
+
+    // license string array -> comma-separated string
+    const licenses = activeFilters.license;
+    if (Array.isArray(licenses) && licenses.length > 0) {
+      params.append('license', licenses.join(','));
+    }
+
+    // language string array -> comma-separated string
+    const languages = activeFilters.language;
+    if (Array.isArray(languages) && languages.length > 0) {
+      params.append('language', languages.join(','));
     }
 
     return params.toString();
@@ -230,7 +259,14 @@ const Content = ({ selectedSource, onSourceSelect, activeFilters }) => {
     const provider = model.provider ? [model.provider] : [];
     const license = model.license ? [model.license] : [];
     const language = model.language ? [model.language] : [];
-    const allTags = [...tasks, ...provider, ...license, ...language];
+    
+    // Get compression type from model level
+    const compressionType = [];
+    if (model.compressionType) {
+      compressionType.push(model.compressionType);
+    }
+    
+    const allTags = [...tasks, ...provider, ...license, ...language, ...compressionType];
     const isExpanded = expandedTags[model.id];
     const shouldShowSeeMore = allTags.length > 3;
 

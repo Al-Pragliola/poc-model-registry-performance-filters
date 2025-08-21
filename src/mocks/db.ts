@@ -128,6 +128,13 @@ export function makeServer({ environment = 'development' }) {
           ];
         },
 
+        compressionType() {
+          let compressionTypes = ['FP16', 'FP8', 'INT8', 'INT4'];
+          return compressionTypes[
+            faker.number.int({ min: 0, max: compressionTypes.length - 1 })
+          ];
+        },
+
         source() {
           return null; // Will be overridden when creating
         },
@@ -206,13 +213,7 @@ export function makeServer({ environment = 'development' }) {
         throughput() {
           return faker.number.float({ min: 1, max: 99999, fractionDigits: 15 });
         },
-        compressionType() {
-          let compressionTypes = ['FP16', 'FP8', 'INT8', 'INT4'];
 
-          return compressionTypes[
-            faker.number.int({ min: 0, max: compressionTypes.length - 1 })
-          ];
-        },
         model() {
           return null; // Will be overridden when creating
         },
@@ -294,7 +295,13 @@ export function makeServer({ environment = 'development' }) {
         hardware,
         compressionType,
         minAccuracy,
+        task,
+        provider,
+        license,
+        language,
       } = request.queryParams as any;
+      
+
 
       // Latency filter (ALL metrics must satisfy)
       if (metric && maxLatency) {
@@ -328,14 +335,19 @@ export function makeServer({ environment = 'development' }) {
             (m) => m.model.id === model.id,
           );
           return metrics.every(
-            (m) => m.requestsPerSecond != null && m.requestsPerSecond <= maxRpsValue,
+            (m) =>
+              m.requestsPerSecond != null && m.requestsPerSecond <= maxRpsValue,
           );
         });
       }
 
       // Hardware filter (ANY metric must match one of the selected values)
       if (hardware) {
-        const hardwareValues = Array.isArray(hardware) ? hardware : [hardware];
+        const hardwareValues = Array.isArray(hardware) 
+          ? hardware 
+          : typeof hardware === 'string' 
+            ? hardware.split(',') 
+            : [hardware];
         models = models.filter((model) => {
           if (model.source.id !== '1') return true;
           const metrics = schema.db.metrics.where(
@@ -345,33 +357,82 @@ export function makeServer({ environment = 'development' }) {
         });
       }
 
-      // Compression type filter (ANY metric must match one of the selected values)
+      // Compression type filter (model-level field)
       if (compressionType) {
         const ctValues = Array.isArray(compressionType)
           ? compressionType
-          : [compressionType];
+          : typeof compressionType === 'string'
+            ? compressionType.split(',')
+            : [compressionType];
         models = models.filter((model) => {
-          if (model.source.id !== '1') return true;
-          const metrics = schema.db.metrics.where(
-            (m) => m.model.id === model.id,
-          );
-          return metrics.some((m) => ctValues.includes(m.compressionType));
+          return model.compressionType && ctValues.includes(model.compressionType);
         });
       }
 
       // Accuracy filter (model-level)
       if (minAccuracy) {
-        const minAcc = Number(Array.isArray(minAccuracy) ? minAccuracy[0] : minAccuracy);
+        const minAcc = Number(
+          Array.isArray(minAccuracy) ? minAccuracy[0] : minAccuracy,
+        );
         models = models.filter((model) => {
           if (model.source.id !== '1') return true;
-          
+
           // Get the accuracy from the accuracy table
           const accuracy = schema.db.accuracies.findBy(
             (acc) => acc.model.id === model.id,
           );
           const accuracyValue = accuracy ? accuracy.overall_average : null;
-          
+
           return accuracyValue != null && Number(accuracyValue) >= minAcc;
+        });
+      }
+
+      // Task filter (model-level field, array - ANY task must match)
+      if (task) {
+        const taskValues = Array.isArray(task)
+          ? task
+          : typeof task === 'string'
+            ? task.split(',')
+            : [task];
+        models = models.filter((model) => {
+          if (!model.tasks || !Array.isArray(model.tasks)) return false;
+          return model.tasks.some((modelTask) => taskValues.includes(modelTask));
+        });
+      }
+
+      // Provider filter (model-level field)
+      if (provider) {
+        const providerValues = Array.isArray(provider)
+          ? provider
+          : typeof provider === 'string'
+            ? provider.split(',')
+            : [provider];
+        models = models.filter((model) => {
+          return model.provider && providerValues.includes(model.provider);
+        });
+      }
+
+      // License filter (model-level field)
+      if (license) {
+        const licenseValues = Array.isArray(license)
+          ? license
+          : typeof license === 'string'
+            ? license.split(',')
+            : [license];
+        models = models.filter((model) => {
+          return model.license && licenseValues.includes(model.license);
+        });
+      }
+
+      // Language filter (model-level field)
+      if (language) {
+        const languageValues = Array.isArray(language)
+          ? language
+          : typeof language === 'string'
+            ? language.split(',')
+            : [language];
+        models = models.filter((model) => {
+          return model.language && languageValues.includes(model.language);
         });
       }
 
@@ -443,12 +504,9 @@ export function makeServer({ environment = 'development' }) {
                 });
               }
             } else if (filter.filterName === 'compressionType') {
-              // Extract from metrics
-              if (model.metrics) {
-                model.metrics.forEach((metric) => {
-                  if (metric.compressionType)
-                    uniqueValues.add(metric.compressionType);
-                });
+              // Extract from model level
+              if (model.compressionType) {
+                uniqueValues.add(model.compressionType);
               }
             } else if (model[filter.filterName]) {
               uniqueValues.add(model[filter.filterName]);
